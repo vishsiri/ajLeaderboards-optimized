@@ -68,7 +68,7 @@ public class StatEntry {
 
 		this.playerID = playerID;
 
-		this.cache = plugin.getCache();
+		this.cache = plugin == null ? null : plugin.getCache();
 
 		if(plugin != null && !formatStringsSet) {
 			formatStringsSet = true;
@@ -97,6 +97,10 @@ public class StatEntry {
 	private String calcPrettyScore() {
 		if(score == 0 && BOARD_DOES_NOT_EXIST.equals(playerName)) {
 			return "BDNE";
+		}
+		// Keep StatEntry usable by standalone formatters and unit tests.
+		if(plugin == null || cache == null) {
+			return addCommas(score);
 		}
 		if(score == 0 && plugin.getMessages().getRawString("loading.text").equals(playerName)) {
 			return "...";

@@ -50,7 +50,7 @@ public class TopManager {
         boardCache = initialBoards;
     }
 
-    Map<PositionBoardType, Long> positionLastRefresh = new HashMap<>();
+    Map<PositionBoardType, Long> positionLastRefresh = new ConcurrentHashMap<>();
     List<PositionBoardType> positionFetching = new CopyOnWriteArrayList<>();
     LoadingCache<PositionBoardType, StatEntry> positionCache = CacheBuilder.newBuilder()
             .expireAfterAccess(1, TimeUnit.HOURS)
@@ -142,7 +142,7 @@ public class TopManager {
         positionPlayerCache.put(playerUUID, newMap);
     }
 
-    Map<PlayerBoardType, Long> statEntryLastRefresh = new HashMap<>();
+    Map<PlayerBoardType, Long> statEntryLastRefresh = new ConcurrentHashMap<>();
     LoadingCache<PlayerBoardType, StatEntry> statEntryCache = CacheBuilder.newBuilder()
             .expireAfterAccess(1, TimeUnit.HOURS)
             .refreshAfterWrite(1, TimeUnit.SECONDS)
@@ -251,7 +251,7 @@ public class TopManager {
     }
 
 
-    Map<String, Long> boardSizeLastRefresh = new HashMap<>();
+    Map<String, Long> boardSizeLastRefresh = new ConcurrentHashMap<>();
     LoadingCache<String, Integer> boardSizeCache = CacheBuilder.newBuilder()
             .expireAfterAccess(24, TimeUnit.HOURS)
             .refreshAfterWrite(1, TimeUnit.SECONDS)
@@ -312,7 +312,7 @@ public class TopManager {
 
     }
 
-    Map<BoardType, Long> totalLastRefresh = new HashMap<>();
+    Map<BoardType, Long> totalLastRefresh = new ConcurrentHashMap<>();
     LoadingCache<BoardType, Double> totalCache = CacheBuilder.newBuilder()
             .expireAfterAccess(24, TimeUnit.HOURS)
             .refreshAfterWrite(1, TimeUnit.SECONDS)
@@ -456,7 +456,21 @@ public class TopManager {
     }
 
 
-    Map<ExtraKey, Cached<String>> extraCache = new HashMap<>();
+    Map<ExtraKey, Cached<String>> extraCache = new ConcurrentHashMap<>();
+
+    /** Clears data-derived caches after an atomic UUID transfer commits. */
+    public void invalidateAfterDataTransfer() {
+        positionCache.invalidateAll();
+        statEntryCache.invalidateAll();
+        boardSizeCache.invalidateAll();
+        totalCache.invalidateAll();
+        extraCache.clear();
+        positionPlayerCache.clear();
+        positionLastRefresh.clear();
+        statEntryLastRefresh.clear();
+        boardSizeLastRefresh.clear();
+        totalLastRefresh.clear();
+    }
     public String getExtra(UUID id, String placeholder) {
         ExtraKey key = new ExtraKey(id, placeholder);
         Cached<String> cached = extraCache.get(key);

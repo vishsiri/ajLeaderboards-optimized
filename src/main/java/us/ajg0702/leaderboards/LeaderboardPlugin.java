@@ -24,6 +24,7 @@ import us.ajg0702.commands.platforms.bukkit.BukkitSender;
 import us.ajg0702.leaderboards.boards.StatEntry;
 import us.ajg0702.leaderboards.boards.TimedType;
 import us.ajg0702.leaderboards.boards.TopManager;
+import us.ajg0702.leaderboards.api.transfer.TransferDataApi;
 import us.ajg0702.leaderboards.cache.Cache;
 import us.ajg0702.leaderboards.cache.ExtraManager;
 import us.ajg0702.leaderboards.commands.main.MainCommand;
@@ -68,6 +69,7 @@ public class LeaderboardPlugin extends JavaPlugin {
     private ExtraManager extraManager;
     private Messages messages;
     private TopManager topManager;
+    private TransferDataApi transferDataApi;
     private SignManager signManager;
     private HeadManager headManager;
     private HeadUtils headUtils;
@@ -186,6 +188,7 @@ public class LeaderboardPlugin extends JavaPlugin {
 
 
         topManager = new TopManager(this, initialBoards);
+        transferDataApi = new TransferDataApi(this);
 
         reloadInterval();
 
@@ -306,6 +309,11 @@ public class LeaderboardPlugin extends JavaPlugin {
 
     public TopManager getTopManager() {
         return topManager;
+    }
+
+    /** Public API for transactional UUID-to-UUID leaderboard transfers. */
+    public TransferDataApi getTransferDataApi() {
+        return transferDataApi;
     }
 
     public Messages getMessages() {

@@ -16,6 +16,7 @@ public class SqliteMethod implements CacheMethod {
     private LeaderboardPlugin plugin;
     private ConfigFile config;
     private Cache cacheInstance;
+    private String url;
     @Override
     public Connection getConnection() {
         try {
@@ -44,7 +45,7 @@ public class SqliteMethod implements CacheMethod {
         } catch (ClassNotFoundException e1) {
             e1.printStackTrace();
         }
-        String url = "jdbc:sqlite:"+plugin.getDataFolder().getAbsolutePath()+ File.separator+"cache.db";
+        url = "jdbc:sqlite:"+plugin.getDataFolder().getAbsolutePath()+ File.separator+"cache.db";
         try {
             conn = DriverManager.getConnection(url);
         } catch (SQLException e) {
@@ -117,6 +118,16 @@ public class SqliteMethod implements CacheMethod {
 
     @Override
     public void close(Connection connection) {}
+
+    @Override
+    public Connection getTransactionalConnection() throws SQLException {
+        return DriverManager.getConnection(url);
+    }
+
+    @Override
+    public void closeTransactionalConnection(Connection connection) throws SQLException {
+        connection.close();
+    }
 
     @Override
     public int getMaxConnections() {

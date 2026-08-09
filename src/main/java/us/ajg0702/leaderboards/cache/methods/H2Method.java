@@ -26,6 +26,7 @@ public class H2Method implements CacheMethod {
     private LeaderboardPlugin plugin;
     private ConfigFile config;
     private Cache cacheInstance;
+    private String url;
     @Override
     public Connection getConnection() {
         try {
@@ -67,7 +68,7 @@ public class H2Method implements CacheMethod {
             }
         }
 
-        String url = "jdbc:h2:"+plugin.getDataFolder().getAbsolutePath()+File.separator+"cache;DATABASE_TO_UPPER=false;TRACE_LEVEL_FILE=0";
+        url = "jdbc:h2:"+plugin.getDataFolder().getAbsolutePath()+File.separator+"cache;DATABASE_TO_UPPER=false;TRACE_LEVEL_FILE=0";
         try {
             //conn = DriverManager.getConnection(url);
             conn = new JdbcConnection(url, new Properties(), null, null, false);
@@ -131,6 +132,16 @@ public class H2Method implements CacheMethod {
 
     @Override
     public void close(Connection connection) {}
+
+    @Override
+    public Connection getTransactionalConnection() throws SQLException {
+        return new JdbcConnection(url, new Properties(), null, null, false);
+    }
+
+    @Override
+    public void closeTransactionalConnection(Connection connection) throws SQLException {
+        connection.close();
+    }
 
     @Override
     public int getMaxConnections() {

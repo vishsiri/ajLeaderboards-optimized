@@ -27,6 +27,9 @@ repositories {
 
 dependencies {
     testImplementation("junit:junit:4.12")
+    testImplementation("com.h2database:h2:2.1.214")
+    testImplementation("org.xerial:sqlite-jdbc:3.32.3.2")
+    testImplementation("org.spigotmc:spigot-api:1.18.2-R0.1-SNAPSHOT")
 
     implementation("io.github.slimjar:slimjar:1.2.7")
     compileOnly("com.github.MilkBowl:VaultAPI:1.7")
