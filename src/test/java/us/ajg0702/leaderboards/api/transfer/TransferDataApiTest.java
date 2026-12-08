@@ -1,5 +1,6 @@
 package us.ajg0702.leaderboards.api.transfer;
 
+import com.google.gson.Gson;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -91,6 +92,26 @@ public class TransferDataApiTest {
         assertEquals("old-extra", readExtra(target, "vault_prefix"));
         assertNull(readExtra(source, "vault_prefix"));
         assertEquals(1, invalidations.get());
+    }
+
+    @Test
+    public void exportsPortableSnapshotWithoutChangingData() throws Exception {
+        insertRow("lb_coins", source, 125, 1000, 25, 100, "snapshot-name");
+        insertExtra(source, "vault_prefix", "snapshot-extra");
+
+        TransferSnapshot snapshot = api.exportData(source);
+
+        assertEquals(source, snapshot.getPlayerId());
+        assertEquals(1, snapshot.getBoards().size());
+        assertEquals(125D, snapshot.getBoards().get("coins").getValue(), 0D);
+        assertEquals("snapshot-name", snapshot.getBoards().get("coins").getName());
+        assertEquals("snapshot-extra", snapshot.getExtras().get("vault_prefix"));
+        String json = new Gson().toJson(snapshot);
+        assertTrue(json.contains("\"playerId\":\"" + source + "\""));
+        assertTrue(json.contains("\"coins\""));
+        assertEquals(1, countRows("lb_coins", source));
+        assertEquals("snapshot-extra", readExtra(source, "vault_prefix"));
+        assertEquals(0, invalidations.get());
     }
 
     @Test

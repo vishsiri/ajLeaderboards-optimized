@@ -111,6 +111,73 @@ public final class TransferDataApi {
         return future;
     }
 
+    /**
+     * Exports a point-in-time backup without changing rows or invalidating caches.
+     * This performs blocking database I/O and must run away from the server thread.
+     */
+    public TransferSnapshot exportData(UUID playerId) throws TransferDataException {
+        Objects.requireNonNull(playerId, "playerId");
+        transferLock.lock();
+        Connection connection = null;
+        boolean originalAutoCommit = true;
+        try {
+            connection = method.getTransactionalConnection();
+            if(connection == null) {
+                throw new SQLException("Storage returned a null connection");
+            }
+            originalAutoCommit = connection.getAutoCommit();
+            connection.setAutoCommit(false);
+            List<String> boards = new ArrayList<>(boardSupplier.get());
+            Collections.sort(boards);
+            Map<String, TransferSnapshot.BoardData> rows = new LinkedHashMap<>();
+            for(String board : boards) {
+                DbRow row = readPlayerRow(connection, board, playerId);
+                if(row != null) {
+                    rows.put(board, TransferSnapshot.BoardData.from(row));
+                }
+            }
+            TransferSnapshot snapshot = new TransferSnapshot(playerId, rows, readExtras(connection, playerId));
+            connection.rollback();
+            return snapshot;
+        } catch(SQLException exception) {
+            if(connection != null) {
+                try {
+                    connection.rollback();
+                } catch(SQLException rollbackFailure) {
+                    exception.addSuppressed(rollbackFailure);
+                }
+            }
+            throw new TransferDataException("Unable to export ajLeaderboards data", exception);
+        } finally {
+            if(connection != null) {
+                try {
+                    connection.setAutoCommit(originalAutoCommit);
+                } catch(SQLException ignored) {
+                }
+                try {
+                    method.closeTransactionalConnection(connection);
+                } catch(SQLException ignored) {
+                }
+            }
+            transferLock.unlock();
+        }
+    }
+
+    public CompletableFuture<TransferSnapshot> exportDataAsync(UUID playerId) {
+        if(plugin == null) {
+            throw new IllegalStateException("Async exports require a plugin-backed TransferDataApi");
+        }
+        CompletableFuture<TransferSnapshot> future = new CompletableFuture<>();
+        plugin.getScheduler().runTaskAsynchronously(() -> {
+            try {
+                future.complete(exportData(playerId));
+            } catch(Throwable throwable) {
+                future.completeExceptionally(throwable);
+            }
+        });
+        return future;
+    }
+
     private TransferResult transferInTransaction(TransferRequest request) throws TransferDataException {
         Connection connection = null;
         boolean originalAutoCommit = true;
@@ -237,6 +304,17 @@ public final class TransferDataApi {
             }
         }
         return new BoardRows(board, source, target);
+    }
+
+    private DbRow readPlayerRow(Connection connection, String board, UUID playerId) throws SQLException {
+        String sql = "select * from " + table(tablePrefix + board)
+                + " where " + column("id") + "=?" + lockClause();
+        try(PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, playerId.toString());
+            try(ResultSet resultSet = statement.executeQuery()) {
+                return resultSet.next() ? new DbRow(resultSet) : null;
+            }
+        }
     }
 
     private Map<String, String> readExtras(Connection connection, UUID id) throws SQLException {

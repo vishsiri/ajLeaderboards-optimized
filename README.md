@@ -19,6 +19,12 @@ ajLeaderboards.getTransferDataApi().transferDataAsync(request)
         });
 ```
 
+Before a move, integrations can call `exportDataAsync(playerUuid)` to obtain an
+immutable, versioned `TransferSnapshot` containing every board row and cached
+extra for that UUID. The export uses the same transfer lock and a read-only
+database transaction, so it can be serialized as a point-in-time backup without
+changing leaderboard data or invalidating caches.
+
 Available merge policies are:
 
 - `REJECT_IF_TARGET_EXISTS`: roll back without changing anything if the target has any leaderboard or extra data.
